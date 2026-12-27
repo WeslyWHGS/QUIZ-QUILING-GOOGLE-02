@@ -512,7 +512,6 @@
               <span class="ck-bump-price">+ R$ 9,90</span>
             </label>
 
-            <p class="ck-bump-hint" id="ckHint" hidden></p>
           </div>
           <div class="ck-total"><span>Total</span><strong id="ckTotal">R$ 47,83</strong></div>
           <p class="ck-error" id="ckError" hidden></p>
@@ -861,7 +860,7 @@
 
   function brl(v) { return "R$ " + v.toFixed(2).replace(".", ","); }
 
-  function renderBumps(msg) {
+  function renderBumps() {
     bumpEls.forEach(function (el) {
       var k = el.getAttribute("data-bump");
       el.classList.toggle("on", !!selected[k]);
@@ -871,16 +870,12 @@
     if (selected.combo) total += PRECO.combo;
     else EXTRAS.forEach(function (k) { if (selected[k]) total += PRECO.extra; });
     document.getElementById("ckTotal").textContent = brl(total);
-    var hint = document.getElementById("ckHint");
-    hint.hidden = !msg;
-    if (msg) hint.textContent = msg;
   }
 
   bumpEls.forEach(function (el) {
     el.addEventListener("click", function (e) {
       e.preventDefault();
       var k = el.getAttribute("data-bump");
-      var msg = "";
       if (k === "combo") {
         var on = !selected.combo;
         selected = {};
@@ -888,10 +883,8 @@
       } else {
         if (selected.combo) selected = {};
         selected[k] = !selected[k];
-        var count = EXTRAS.filter(function (x) { return selected[x]; }).length;
-        if (count === 3) msg = "💡 Dica: no Combo você leva esses mesmos 3 extras e economiza " + brl(PRECO.extra * 3 - PRECO.combo) + ".";
       }
-      renderBumps(msg);
+      renderBumps();
     });
   });
 
