@@ -489,7 +489,7 @@
               <span class="ck-bump-body"><strong>COMBO: leve os 3 extras com 20% OFF</strong><small>200 Moldes + 50 Ideias em Vídeo + Paletas de Cores, tudo junto.</small></span>
               <span class="ck-bump-price"><s>R$ 29,70</s>+ R$ 23,86</span>
             </label>
-            <p class="ck-bumps-or">ou escolha só um:</p>
+            <p class="ck-bumps-or">ou escolha quantos quiser:</p>
             <label class="ck-bump" data-bump="moldes">
               <input type="checkbox" value="moldes">
               <span class="ck-bump-box"></span>
@@ -853,7 +853,7 @@
 
   if (!PEDIR_CPF) document.getElementById("ckCpfField").hidden = true;
 
-  /* order bumps: 2 ou mais extras viram o combo automaticamente */
+  /* order bumps: 1, 2 ou 3 extras avulsos, ou o combo com desconto */
   var PRECO = { base: 47.83, extra: 9.90, combo: 23.86 };
   var bumpEls = Array.prototype.slice.call(document.querySelectorAll(".ck-bump"));
   var EXTRAS = ["moldes", "ideias", "paletas"];
@@ -885,25 +885,19 @@
         var on = !selected.combo;
         selected = {};
         if (on) selected.combo = true;
-      } else if (selected.combo) {
-        selected = {};
-        selected[k] = true;
       } else {
+        if (selected.combo) selected = {};
         selected[k] = !selected[k];
         var count = EXTRAS.filter(function (x) { return selected[x]; }).length;
-        if (count >= 2) {
-          selected = { combo: true };
-          msg = count === 2
-            ? "✨ Trocamos pelo Combo: por só " + brl(PRECO.combo - PRECO.extra * 2) + " a mais você leva o 3º extra!"
-            : "✨ Trocamos pelo Combo e você economiza " + brl(PRECO.extra * 3 - PRECO.combo) + "!";
-        }
+        if (count === 3) msg = "💡 Dica: no Combo você leva esses mesmos 3 extras e economiza " + brl(PRECO.extra * 3 - PRECO.combo) + ".";
       }
       renderBumps(msg);
     });
   });
 
+  // "combo" = pacote com desconto; senão, os extras marcados um a um
   function chosenBumps() {
-    if (selected.combo) return EXTRAS.slice();
+    if (selected.combo) return ["combo"];
     return EXTRAS.filter(function (k) { return selected[k]; });
   }
 
@@ -985,6 +979,7 @@
     data.fingerprint = fingerprint();
     data.utms = utms();
     data.bumps = chosenBumps();
+    data.avulsos = !selected.combo;
     data.idempotencyKey = uuid();
 
     ckSubmit.disabled = true;

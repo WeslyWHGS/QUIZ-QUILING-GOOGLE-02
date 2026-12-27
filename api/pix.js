@@ -5,19 +5,22 @@ const { cakto, send } = require("./_cakto");
 // Ofertas do produto "Universo do Quilling" na Cakto (short_id).
 // O servidor escolhe a oferta pelos extras marcados: a página não manda preço nem id.
 const OFFERS = {
-  base: "qz9di2k",     // Curso — R$ 46,84 (+ R$ 0,99 de taxa = R$ 47,83)
-  moldes: "pinxzuq",   // + 200 Moldes — R$ 56,74 (cliente paga R$ 57,73)
-  ideias: "tfahue6",   // + 50 Ideias — R$ 56,74 (cliente paga R$ 57,73)
-  paletas: "3h5gkt5",  // + Paletas — R$ 56,74 (cliente paga R$ 57,73)
-  combo: "4musgyb",    // + os 3 extras — R$ 70,70 (cliente paga R$ 71,69)
+  base: "qz9di2k",   // Curso — R$ 46,84 (+ R$ 0,99 de taxa = R$ 47,83)
+  um: "erux22o",     // + 1 extra — R$ 56,74 (cliente paga R$ 57,73)
+  dois: "r4ewcs9",   // + 2 extras — R$ 66,64 (cliente paga R$ 67,63)
+  tres: "ekz3zeg",   // + 3 extras avulsos — R$ 76,54 (cliente paga R$ 77,53)
+  combo: "4musgyb",  // + combo com os 3 extras — R$ 70,70 (cliente paga R$ 71,69)
 };
 const EXTRAS = ["moldes", "ideias", "paletas"];
 
-function pickOffer(bumps) {
-  const chosen = EXTRAS.filter((k) => Array.isArray(bumps) && bumps.includes(k));
-  if (chosen.length === 0) return OFFERS.base;
-  if (chosen.length === 1) return OFFERS[chosen[0]];
-  return OFFERS.combo; // 2 ou mais extras viram o combo
+// Os 3 extras ficam sempre liberados na área de membros: a oferta só varia pela quantidade.
+function pickOffer(bumps, avulsos) {
+  if (!Array.isArray(bumps)) return OFFERS.base;
+  if (bumps.includes("combo")) return OFFERS.combo;
+  const qtd = EXTRAS.filter((k) => bumps.includes(k)).length;
+  // página antiga ainda aberta no navegador manda os 3 extras quando o combo está marcado
+  if (qtd === 3 && !avulsos) return OFFERS.combo;
+  return [OFFERS.base, OFFERS.um, OFFERS.dois, OFFERS.tres][qtd];
 }
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "sck"];
@@ -40,7 +43,7 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return send(res, 405, { error: "Método não permitido" });
 
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-  const offerId = pickOffer(body.bumps);
+  const offerId = pickOffer(body.bumps, body.avulsos === true);
 
   const name = String(body.name || "").trim().slice(0, 120);
   const email = String(body.email || "").trim().toLowerCase().slice(0, 160);
