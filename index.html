@@ -467,6 +467,7 @@
           <label class="ck-field"><span>E-mail (onde você recebe o acesso)</span><input name="email" type="email" inputmode="email" autocomplete="email" required></label>
           <label class="ck-field"><span>WhatsApp com DDD</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 99999-9999" required></label>
           <label class="ck-field" id="ckCpfField"><span>CPF</span><input name="cpf" inputmode="numeric" placeholder="000.000.000-00"></label>
+          <p class="ck-note">Ao preencher, você concorda que podemos falar com você por e-mail ou WhatsApp sobre este pedido. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
           <div class="ck-bumps">
             <p class="ck-bumps-title">🎁 Ofertas exclusivas só neste pedido</p>
             <label class="ck-bump" data-bump="moldes">
@@ -982,6 +983,30 @@
     ckSubmit.disabled = false;
     ckSubmit.textContent = submitLabel();
   }
+
+  /* ---------- Checkout abandonado: avisa o n8n (só nome, e-mail e WhatsApp) ---------- */
+
+  var leadTimer = null, leadEnviado = "";
+  function enviarLead() {
+    clearTimeout(leadTimer);
+    if (order || ckSubmit.disabled) return; // já gerou o Pix ou está pagando
+    var f = ckForm.elements;
+    var d = { name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.replace(/\D/g, "") };
+    if (d.name.split(/\s+/).length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email) || d.phone.length < 10) return;
+    var chave = d.email + d.phone;
+    if (chave === leadEnviado) return;
+    leadEnviado = chave;
+    d.utms = utms();
+    d.bumps = chosenBumps();
+    d.avulsos = !selected.combo;
+    fetch("/api/lead", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).catch(function () {});
+  }
+  // espera 1 minuto sem digitar, para não mandar um número ainda incompleto; ou envia ao sair da página
+  ["name", "email", "phone"].forEach(function (k) {
+    ckForm.elements[k].addEventListener("input", function () { clearTimeout(leadTimer); leadTimer = setTimeout(enviarLead, 60000); });
+  });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") enviarLead(); });
+  window.addEventListener("pagehide", enviarLead);
 
   /* ---------- Cartão de crédito (SDK da Cakto) ---------- */
 
