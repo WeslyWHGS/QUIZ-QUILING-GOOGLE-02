@@ -6,6 +6,8 @@ const { readOrder } = require("./_pedido");
 const RECUSADO = "Pagamento não aprovado pelo banco. Confira os dados, tente outro cartão ou pague com Pix.";
 const INCERTO = "Não conseguimos confirmar o pagamento. Antes de tentar de novo, veja se a compra apareceu no app do seu banco ou no seu e-mail.";
 
+const MAX_PARCELAS = 5;
+
 let cachedConfig = null;
 let configExpiresAt = 0;
 
@@ -15,7 +17,7 @@ async function getConfig() {
   if (!r.ok || !Array.isArray(r.data.creditCardInstallments)) throw new Error("Falha ao ler taxas: " + r.status);
   const juros = { 1: 0 }; // à vista o comprador não paga juros
   r.data.creditCardInstallments.forEach((x) => {
-    if (x.installments >= 2 && x.installments <= 12) juros[x.installments] = x.interestPercentage;
+    if (x.installments >= 2 && x.installments <= MAX_PARCELAS) juros[x.installments] = x.interestPercentage;
   });
   const taxa = (r.data.customerFees || [])
     .filter((f) => !f.paymentMethod || f.paymentMethod === "credit_card")
@@ -44,7 +46,7 @@ module.exports = async (req, res) => {
   const installments = Number(body.installments || 1);
   if (!payload.customer.docNumber) return send(res, 400, { error: "Digite seu CPF." });
   if (!token || token.length > 300 || !reference || reference.length > 200) return send(res, 400, { error: "Confira os dados do cartão e tente de novo." });
-  if (!Number.isInteger(installments) || installments < 1 || installments > 12) return send(res, 400, { error: "Número de parcelas inválido." });
+  if (!Number.isInteger(installments) || installments < 1 || installments > MAX_PARCELAS) return send(res, 400, { error: "Número de parcelas inválido." });
 
   payload.paymentMethod = "credit_card";
   payload.installments = installments;
