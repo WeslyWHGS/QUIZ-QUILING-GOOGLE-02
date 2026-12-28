@@ -1003,7 +1003,10 @@
     if (e) e.preventDefault();
     trackInitiateCheckout();
     loadQrLib();
-    renderPagamento();
+    // reabriu: volta para o Pix, sem esconder um aviso de erro que ainda vale
+    var semErro = ckError.hidden;
+    escolherMetodo("pix");
+    ckError.hidden = semErro;
     ck.hidden = false;
     document.body.style.overflow = "hidden";
     if (!order) showPane("ckForm");
